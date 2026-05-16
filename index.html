@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Focus Timer</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            transition: background-color 0.5s ease;
+        }
+
+        /* Dynamically changes background to green during break mode */
+        body.break-mode {
+            background-color: #064e3b;
+        }
+
+        .app-container {
+            background-color: #1e293b;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            transition: background-color 0.5s ease;
+        }
+
+        body.break-mode .app-container {
+            background-color: #065f46;
+        }
+
+        #timer-label {
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: bold;
+            color: #94a3b8;
+            margin-bottom: 5px;
+        }
+
+        body.break-mode #timer-label {
+            color: #a7f3d0;
+        }
+
+        #timer-display {
+            font-size: 72px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums; /* Prevents text shifting */
+            margin: 10px 0 30px 0;
+            color: #ef4444;
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+            transition: color 0.5s ease;
+        }
+
+        body.break-mode #timer-display {
+            color: #10b981;
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        #start-btn {
+            background-color: #38bdf8;
+            color: #0f172a;
+        }
+
+        #start-btn:hover {
+            background-color: #7dd3fc;
+            transform: scale(1.02);
+        }
+
+        #reset-btn {
+            background-color: #475569;
+            color: #f8fafc;
+        }
+
+        #reset-btn:hover {
+            background-color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div id="timer-label">🔴 Focus Session</div>
+        <div id="timer-display">25:00</div>
+        
+        <div class="button-group">
+            <button id="start-btn" onclick="toggleTimer()">▶️ Start</button>
+            <button id="reset-btn" onclick="resetTimer()">🔄 Reset</button>
+        </div>
+    </div>
+
+    <script>
+        // Set standard configuration timers in seconds (25 mins focus, 5 mins break)
+        const FOCUS_TIME = 25 * 60;
+        const BREAK_TIME = 5 * 60;
+
+        let timeLeft = FOCUS_TIME;
+        let timerId = null;
+        let isCurrentModeFocus = true;
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            
+            // Format numbers with a leading zero if they drop below 10 (e.g., "05")
+            const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('timer-display').innerText = formattedTime;
+            
+            // Update browser tab title to show live countdown timer status
+            document.title = `(${formattedTime}) Pomodoro Timer`;
+        }
+
+        function toggleTimer() {
+            const startBtn = document.getElementById('start-btn');
+            
+            if (timerId === null) {
+                // Start tracking intervals
+                timerId = setInterval(() => {
+                    timeLeft--;
+                    updateDisplay();
+
+                    if (timeLeft <= 0) {
+                        playAlarmNotification();
+                        switchModes();
+                    }
+                }, 1000);
+
+                startBtn.innerText = "⏸️ Pause";
+                startBtn.style.backgroundColor = "#fbbf24"; // Switch button to amber accent
+                startBtn.style.color = "#78350f";
+            } else {
+                // Pause execution
+                clearInterval(timerId);
+                timerId = null;
+                startBtn.innerText = "▶️ Resume";
+                startBtn.style.backgroundColor = "#38bdf8"; // Switch back to sky blue
+                startBtn.style.color = "#0f172a";
+            }
+        }
+
+        function switchModes() {
+            clearInterval(timerId);
+            timerId = null;
+            
+            // Toggle state properties
+            isCurrentModeFocus = !isCurrentModeFocus;
+            
+            const label = document.getElementById('timer-label');
+            const startBtn = document.getElementById('start-btn');
+
+            if (isCurrentModeFocus) {
+                timeLeft = FOCUS_TIME;
+                label.innerText = "🔴 Focus Session";
+                document.body.classList.remove('break-mode');
+            } else {
+                timeLeft = BREAK_TIME;
+                label.innerText = "🟢 Short Break";
+                document.body.classList.add('break-mode');
+            }
+
+            startBtn.innerText = "▶️ Start";
+            startBtn.style.backgroundColor = "#38bdf8";
+            startBtn.style.color = "#0f172a";
+            
+            updateDisplay();
+        }
+
+        function resetTimer() {
+            clearInterval(timerId);
+            timerId = null;
+            isCurrentModeFocus = true;
+            timeLeft = FOCUS_TIME;
+            
+            document.body.classList.remove('break-mode');
+            document.getElementById('timer-label').innerText = "🔴 Focus Session";
+            
+            const startBtn = document.getElementById('start-btn');
+            startBtn.innerText = "▶️ Start";
+            startBtn.style.backgroundColor = "#38bdf8";
+            startBtn.style.color = "#0f172a";
+            
+            updateDisplay();
+        }
+
+        function playAlarmNotification() {
+            // Generates an instant synthesizer beep through the speaker using pure Web Audio API
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = context.createOscillator();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(523.25, context.currentTime); // High C audio frequency note
+            osc.connect(context.destination);
+            osc.start();
+            osc.stop(context.currentTime + 0.5); // Beep sound duration limit (0.5s)
+        }
+    </script>
+</body>
+</html>
